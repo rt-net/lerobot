@@ -203,6 +203,8 @@ def teleop_loop(
 
                 if robot.name == "unitree_g1":
                     teleop.send_feedback(obs)
+                if robot.name == "openarm":
+                    teleop.send_feedback(obs)
 
             with timer.section("teleop"):
                 # Get teleop action
