@@ -203,7 +203,7 @@ def teleop_loop(
 
                 if robot.name == "unitree_g1":
                     teleop.send_feedback(obs)
-                if robot.name == "openarm":
+                if robot.name in ["openarm", "openarm_cell"]:
                     teleop.send_feedback(obs)
 
             with timer.section("teleop"):
@@ -269,8 +269,8 @@ def teleoperate(cfg: TeleoperateConfig):
     robot = make_robot_from_config(cfg.robot)
     teleop_action_processor, robot_action_processor, robot_observation_processor = make_default_processors()
 
-    teleop.connect()
     robot.connect()
+    teleop.connect()
 
     try:
         teleop_loop(

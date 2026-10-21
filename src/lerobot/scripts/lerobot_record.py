@@ -313,7 +313,7 @@ def record_loop(
         with timer.section("teleop"):
             # Get action from teleop
             if isinstance(teleop, Teleoperator):
-                if robot.name in ["bi_openarm_follower", "openarm"]:
+                if robot.name in ["bi_openarm_follower", "openarm", "openarm_cell"]:
                     teleop.send_feedback(obs)
                 act = teleop.get_action()
                 if robot.name == "unitree_g1":
