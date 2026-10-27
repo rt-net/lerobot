@@ -21,7 +21,9 @@ and :class:`DatasetContext` — assembled into :class:`RolloutContext`.
 
 from __future__ import annotations
 
+import json
 import logging
+import os
 from collections.abc import Callable
 from copy import copy
 from dataclasses import dataclass, field
@@ -31,6 +33,7 @@ from typing import TYPE_CHECKING
 import torch
 
 from lerobot.configs import FeatureType, PreTrainedConfig
+from lerobot.configs.train import TRAIN_CONFIG_NAME
 from lerobot.datasets import (
     LeRobotDataset,
     aggregate_pipeline_dataset_features,
@@ -297,6 +300,25 @@ def _load_pretrained_policy(policy_config: PreTrainedConfig) -> PreTrainedPolicy
     )
 
 
+def _add_dataset_start_to_waypoints(robot_cfg, pretrained_path) -> None:
+    """Append the mean first pose of the training episodes to the waypoints of OpenArm."""
+    from lerobot_robot_openarm import WAYPOINT_KEYS
+
+    if not hasattr(robot_cfg, "waypoints"):
+        raise ValueError("--initial_position dataset is only for OpenArm. Use --initial_position startup.")
+    with open(f"{pretrained_path}/{TRAIN_CONFIG_NAME}") as f:
+        ds = json.load(f)["dataset"]
+    if ds["root"] and not os.path.exists(ds["root"]):
+        raise FileNotFoundError(f"Dataset {ds['root']} not found. Use --initial_position startup.")
+    dataset = LeRobotDataset(ds["repo_id"], root=ds["root"], episodes=ds.get("episodes"))
+    first = dataset.hf_dataset.filter(lambda i: i == 0, input_columns="frame_index")
+    mean = torch.stack(list(first["observation.state"])).mean(dim=0).tolist()
+    state = dict(zip(dataset.meta.features["observation.state"]["names"], mean, strict=True))
+    robot_cfg.waypoints = [*robot_cfg.waypoints, [state[k] for k in WAYPOINT_KEYS]]
+    if "lifter.pos" in state:
+        robot_cfg.lifter_config.initial_height = state["lifter.pos"]
+
+
 def build_rollout_context(
     cfg: RolloutConfig,
     shutdown_event: Event,
@@ -371,6 +393,8 @@ def build_rollout_context(
 
     # --- 3. Hardware (heaviest side-effect, deferred) -----------------
     logger.info("Connecting robot (%s)...", cfg.robot.type if cfg.robot else "?")
+    if cfg.initial_position == "dataset":
+        _add_dataset_start_to_waypoints(cfg.robot, cfg.policy.pretrained_path)
     robot = make_robot_from_config(cfg.robot)
     robot.connect()
     logger.info("Robot connected: %s", robot.name)

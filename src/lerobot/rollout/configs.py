@@ -19,7 +19,7 @@ from __future__ import annotations
 import abc
 import logging
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import ClassVar, Literal
 
 import draccus
 
@@ -336,6 +336,9 @@ class RolloutConfig:
     # positions captured at startup before disconnecting.  Set to False to
     # leave the robot in its final achieved pose at shutdown.
     return_to_initial_position: bool = True
+    # "dataset" appends the mean first pose of the training episodes to the waypoints of OpenArm,
+    # so the robot starts (and returns to) there; "startup" keeps the pose at startup.
+    initial_position: Literal["dataset", "startup"] = "dataset"
 
     # Torch compile
     use_torch_compile: bool = False

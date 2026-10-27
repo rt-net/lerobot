@@ -479,11 +479,11 @@ def record(
                 encoder_queue_maxsize=cfg.dataset.encoder_queue_maxsize,
             )
 
-        # Connect the teleoperator before the robot so the robot isn't left idle (and possibly
-        # tripping a firmware watchdog) during teleop init. Matches lerobot_teleoperate.py.
+        # Connect the robot first so that it moves to its start pose before the operator wears a
+        # VR headset, whose teleoperator waits for the VR session in connect(). Matches lerobot_teleoperate.py.
+        robot.connect()
         if teleop is not None:
             teleop.connect()
-        robot.connect()
 
         listener, events = init_keyboard_listener()
 
